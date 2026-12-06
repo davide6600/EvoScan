@@ -2,7 +2,7 @@
 EvoScan: Zero-Shot DNA Mutation Map Visualizer & Deep Mutational Scanning Engine.
 """
 
-__version__ = "1.3.0"
+__version__ = "1.3.1"
 __author__ = "EvoScan Contributors"
 
 from evoscan.utils import (
@@ -18,6 +18,7 @@ from evoscan.alphagenome_engine import (
     GENOMIC_PRESETS,
     parse_genomic_region,
     format_atlas_url,
+    resolve_api_key,
 )
 from evoscan.viz import (
     create_saturation_heatmap,
@@ -36,6 +37,7 @@ __all__ = [
     "GENOMIC_PRESETS",
     "parse_genomic_region",
     "format_atlas_url",
+    "resolve_api_key",
     "create_saturation_heatmap",
     "create_position_sensitivity_plot",
     "create_score_distribution_plot",

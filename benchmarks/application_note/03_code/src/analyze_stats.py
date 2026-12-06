@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -133,7 +133,7 @@ def paired_auroc_diff_test(
             splits = np.flatnonzero(np.diff(inv_s)) + 1
             starts = np.concatenate(([0], splits))
             ends = np.concatenate((splits, [len(yt_s)]))
-            slices = [slice(int(s), int(e)) for s, e in zip(starts, ends)]
+            slices = [slice(int(s), int(e)) for s, e in zip(starts, ends, strict=True)]
             nc = len(slices)
             for _ in range(n_bootstrap):
                 drawn = rng.integers(0, nc, size=nc)

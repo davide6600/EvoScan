@@ -1,6 +1,6 @@
 # 🔬 AlphaGenome Atlas Integration in EvoScan: Architectural Design, Feasibility, and Pros & Cons
 
-[![EvoScan](https://img.shields.io/badge/EvoScan-v1.3.0-blue?logo=dna&logoColor=white)](README.md)
+[![EvoScan](https://img.shields.io/badge/EvoScan-v1.3.1-blue?logo=dna&logoColor=white)](README.md)
 [![DeepMind AlphaGenome Atlas](https://img.shields.io/badge/Google%20DeepMind-AlphaGenome%20Atlas-4285F4?logo=google&logoColor=white)](https://deepmind.google.com/science/alphagenome/atlas)
 [![Status](https://img.shields.io/badge/Integration%20Design-Implemented-success)](#)
 
@@ -28,7 +28,7 @@ Integrating AlphaGenome Atlas into EvoScan establishes a **Dual-Engine Platform*
 | **Scoring Metric** | $\Delta\text{LLR}$ (univariate log-likelihood ratio). | **AVI Phred Score (0–70)** calibrated genome-wide + 18 SHAP modalities. | Standardized benchmark: immediately highlights top 1% and top 0.1% pathogenic tiers. |
 | **Tissue Specificity** | None (unconditioned sequence model). | **9,440 experimental tracks** across cell lines and tissues (HepG2, K562, brain, muscle, etc.). | Epigenomic and transcriptomic conditioning for disease-relevant biosamples. |
 | **Mechanistic Attribution**| Statistical sequence likelihood. | **18 biological modalities** (Splicing, TF binding, Histones, RNA-seq, CAGE, 3D Contacts). | Causal deconvolution of variant impact directly inside the user interface. |
-| **Computational Footprint**| Requires GPU (2–4 GB VRAM) or slower CPU with PyTorch. | **Ultra-fast gRPC (<2s for 1 kb)**; zero local GPU/VRAM needed. | Instant browser scalability on consumer laptops without specialized hardware. |
+| **Computational Footprint**| Consumer GPU (≤ 1.02 GiB / 1,046.8 MB peak FP16 VRAM up to 4,000 bp on an 8 GiB RTX 4060) or slower CPU with PyTorch. | **Ultra-fast gRPC (<2s for 1 kb)**; zero local GPU/VRAM needed. | Instant browser scalability on consumer laptops without specialized hardware. |
 | **Synthetic DNA Support** | **Full** (plasmids, synthetic promoters, bacteria, plants). | **Constrained to GRCh38** for the precomputed Atlas service. | Preserves synthetic biology workflows while unlocking human clinical genetics. |
 
 ---

@@ -178,6 +178,41 @@ def format_atlas_url(chrom: str, pos: int, ref: str, alt: str) -> str:
     )
 
 
+def resolve_api_key(api_key: Optional[str] = None) -> Tuple[str, str]:
+    """
+    Resolves the AlphaGenome API key with deterministic precedence:
+      1. Explicit argument (including "" to intentionally disable fallbacks)
+      2. ALPHAGENOME_API_KEY environment variable
+      3. ~/.env file (only when api_key is None and env var is unset)
+
+    Returns:
+        Tuple of (resolved_key, source) where source is one of
+        'explicit', 'env', 'home_env', or 'none'.
+    """
+    if api_key is not None:
+        cleaned = api_key.strip()
+        return cleaned, ("explicit" if cleaned else "none")
+
+    env_key = os.environ.get("ALPHAGENOME_API_KEY", "").strip()
+    if env_key:
+        return env_key, "env"
+
+    home_env = os.path.expanduser("~/.env")
+    if os.path.exists(home_env):
+        try:
+            with open(home_env, "r", encoding="utf-8") as f:
+                for line in f:
+                    if line.startswith("ALPHAGENOME_API_KEY="):
+                        val = line.split("=", 1)[1].strip().strip('"\'')
+                        if val:
+                            return val, "home_env"
+                        break
+        except Exception as exc:
+            logger.debug("Could not read ~/.env: %s", exc)
+
+    return "", "none"
+
+
 class AlphaGenomeEngine:
     """
     EvoScan Cloud Engine powered by Google DeepMind AlphaGenome Atlas gRPC Service.
@@ -185,23 +220,10 @@ class AlphaGenomeEngine:
 
     def __init__(self, api_key: Optional[str] = None):
         # Resolve API key priority: Explicit argument (even "" if passed explicitly) -> Environment variable -> ~/.env
-        self.api_key = os.environ.get("ALPHAGENOME_API_KEY", "") if api_key is None else api_key
-
-        if api_key is None and not self.api_key:
-            # Check ~/.env
-            home_env = os.path.expanduser("~/.env")
-            if os.path.exists(home_env):
-                try:
-                    with open(home_env, "r", encoding="utf-8") as f:
-                        for line in f:
-                            if line.startswith("ALPHAGENOME_API_KEY="):
-                                self.api_key = line.split("=", 1)[1].strip().strip('"\'')
-                                break
-                except Exception:
-                    pass
+        self.api_key, self.api_key_source = resolve_api_key(api_key)
 
         self.client = None
-        self.configured = bool(self.api_key and self.api_key.strip())
+        self.configured = bool(self.api_key)
         self._init_error: Optional[str] = None
 
         if self.configured:
@@ -220,12 +242,26 @@ class AlphaGenomeEngine:
             logger.error(f"AlphaGenome client initialization failed: {e}")
             return False
 
+    def _format_init_error_message(self) -> str:
+        """Formats a clear diagnostic message when client initialization failed."""
+        err = self._init_error or "unknown error"
+        if "extra_forbidden" in err or "Settings" in err:
+            return (
+                f"AlphaGenome client initialization failed ({err}). "
+                "Hint: a local './.env' file in the current working directory can conflict with "
+                "anndata's pydantic settings; move ALPHAGENOME_API_KEY to '~/.env' or export it "
+                "as an environment variable."
+            )
+        return f"AlphaGenome client initialization failed: {err}"
+
     def validate_connection(self) -> Tuple[bool, str]:
         """
         Performs a lightweight probe query to verify API key and gRPC connectivity.
         """
-        if not self.configured or not self.client:
+        if not self.configured:
             return False, "AlphaGenome API key not configured. Please provide your personal API key."
+        if not self.client:
+            return False, self._format_init_error_message()
 
         try:
             from alphagenome.data import genome
@@ -263,11 +299,13 @@ class AlphaGenomeEngine:
               - tidy_df: DataFrame with all SNVs, Phred scores, top modalities, and Atlas URLs.
               - metadata: Dictionary containing timing, coverage, and interval stats.
         """
-        if not self.configured or not self.client:
+        if not self.configured:
             raise ValueError(
                 "Cannot run scan: Missing AlphaGenome API key. "
                 "Configure your personal API key in the sidebar or via ALPHAGENOME_API_KEY environment variable."
             )
+        if not self.client:
+            raise RuntimeError(self._format_init_error_message())
 
         from alphagenome.data import genome
 
@@ -355,12 +393,10 @@ class AlphaGenomeEngine:
             # Extract feature importance and top modality
             top_mod = "Unassigned"
             top_val = 0.0
-            feat_imp_dict: Dict[str, float] = {}
 
             if fi_adata is not None and idx < fi_adata.X.shape[0]:
                 fi_row = fi_adata.X[idx]
                 if len(feat_names) == len(fi_row):
-                    feat_imp_dict = {f: float(fi_row[j]) for j, f in enumerate(feat_names)}
                     top_idx = int(np.argmax(fi_row))
                     top_mod = feat_names[top_idx]
                     top_val = float(fi_row[top_idx])

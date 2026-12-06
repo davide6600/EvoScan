@@ -4,7 +4,7 @@
 ### Dual-Engine DNA Saturation Mutagenesis & Deep Mutational Scanning Visualizer
 **Powered by Google DeepMind AlphaGenome Atlas & Genomic Foundation Models**
 
-[![EvoScan](https://img.shields.io/badge/EvoScan-v1.3.0-blue?logo=dna&logoColor=white)](pyproject.toml)
+[![EvoScan](https://img.shields.io/badge/EvoScan-v1.3.1-blue?logo=dna&logoColor=white)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![AlphaGenome Atlas](https://img.shields.io/badge/Google%20DeepMind-AlphaGenome%20Atlas-4285F4?logo=google&logoColor=white)](https://deepmind.google.com/science/alphagenome/atlas)
@@ -29,7 +29,7 @@
 
 1. **🧬 Google DeepMind AlphaGenome Atlas (Human Genomic Loci GRCh38 via Cloud gRPC):**
    - **1-Megabase Context Window:** Integrates distal enhancers, silencers, and long-range 3D chromatin conformation.
-   - **9,440 Multi-Omic Tracks & 18 Functional Modalities:** Captures 18 functional modalities in variant attribution (`top_modality`), with 10 selectable heatmap layers exposed in EvoScan's `MODALITY_OPTIONS` (`AVI_SCORE` + 9 single-modality scorers covering splicing, RNA-seq expression, DNase I hypersensitivity, ATAC-seq open chromatin, ChIP-TF, ChIP-Histone, CAGE, AlphaMissense, and Cactus conservation).
+   - **9,440 Multi-Omic Tracks & 18 Functional Modalities:** Captures 18 functional modalities in variant attribution (`top_modality`), with 10 selectable heatmap layers exposed in EvoScan's `MODALITY_OPTIONS` (`AVI_SCORE` + 9 single-modality scorers covering splicing, RNA-seq expression, DNase I hypersensitivity, ATAC-seq open chromatin, ChIP-TF, ChIP-Histone, AlphaMissense, Cactus conservation, and PhastCons 470-way conservation).
    - **Genome-Wide Calibrated Phred Scores ($0-70$):** Non-negative $-10 \log_{10}(1 - Q)$ scaling calibrated across all ~9 billion possible single nucleotide variants in the human genome.
    - **Direct Atlas Deep-Linking:** Each variant in the interactive table features a clickable deep-link button opening the official Google DeepMind multi-omic viewer for that specific mutation.
    - **Clinical & Biological Presets:** Instant loading for *HBB* promoter (`chr11:5227022-5227208`, canonical GRCh38 beta-thalassemia locus), *TP53* Exon 5 core, *BRCA1* splice donor, *CAPN3* Exon 10, *APOA1* TATA, and *BTK* SPI1 motif.
@@ -215,28 +215,29 @@ evoscan --engine alphagenome \
 - `--device {auto,cuda,cpu}` & `--no-fp16`: Compute device selection and CUDA FP16 opt-out.
 - `--region`, `--modality`, `--api-key`: GRCh38 `chr:start-end` interval, `MODALITY_OPTIONS` key, and optional AlphaGenome API key.
 - `--out-csv`, `--out-wide-csv`, `--out-json`: Output paths for tidy variant table, $4 \times L$ matrix, and JSON telemetry (`elapsed_seconds`, `peak_vram_mb`, `model_loaded_from_hf`, `use_half_precision`, `sequence_length`, `variants_scored`).
-- `-V`, `--version`: Print CLI version (`1.3.0`).
+- `-V`, `--version`: Print CLI version (`1.3.1`).
 
 ---
 
 ## 🧪 Automated Test Suite
 
-EvoScan includes **29 automated tests** (**28 offline** unit/CLI tests + **1 live** AlphaGenome Atlas gRPC integration test):
+EvoScan includes **38 automated tests** (**37 offline** unit/CLI/Streamlit smoke tests + **1 live** AlphaGenome Atlas gRPC integration test):
 
 ```bash
-# Offline suite (28 passed, 1 live gRPC test deselected):
+# Offline suite (37 passed, 1 live gRPC test deselected):
 python -m pytest tests/ -k "not test_alphagenome_live_grpc_integration" -v
 
-# Full suite (29 passed when ALPHAGENOME_API_KEY is set; otherwise 28 passed, 1 skipped):
+# Full suite (38 passed when ALPHAGENOME_API_KEY is set; otherwise 37 passed, 1 skipped):
 python -m pytest tests/ -v
 ```
 
 Tests cover:
-- DNA IUPAC validation & FASTA parsing (`tests/test_dna_utils.py`)
-- Nucleotide Transformer 6-mer tensor alignment, deterministic `blake2b` heuristic scoring, and `RuntimeError` no-silent-fallback regression checks (`tests/test_model_scoring.py`)
-- CLI argument validation, FASTA/sequence scoring, CSV/JSON telemetry export, and `python -m evoscan.cli` execution (`tests/test_cli.py`)
-- AlphaGenome coordinate parsing (`chr:start-end`), clinical preset integrity, empty `api_key` isolation, and live gRPC connectivity (`tests/test_alphagenome_engine.py`)
-- Plotly figure generation across bidirectional $\Delta\text{LLR}$ and sequential Phred scales (`tests/test_visualization.py`)
+- DNA IUPAC validation, FASTA parsing, and custom `metric_name` formatting (`tests/test_dna_utils.py`)
+- Nucleotide Transformer 6-mer tensor alignment, context-length guard, deterministic `blake2b` heuristic scoring, and `RuntimeError` no-silent-fallback regression checks (`tests/test_model_scoring.py`)
+- CLI argument validation, `--version`, FASTA/sequence scoring, CSV/JSON telemetry export, and `python -m evoscan.cli` execution (`tests/test_cli.py`)
+- AlphaGenome coordinate parsing (`chr:start-end`), clinical preset & modality integrity, API key precedence (`resolve_api_key`), error surfacing, and live gRPC connectivity (`tests/test_alphagenome_engine.py`)
+- Plotly figure generation across bidirectional $\Delta\text{LLR}$, sequential Phred, non-negative modality attributions, and degenerate `'N'` wild-type handling (`tests/test_visualization.py`)
+- Streamlit web UI smoke tests via `AppTest` (`tests/test_app_smoke.py`)
 
 ---
 
@@ -266,8 +267,9 @@ EvoScan/
 │   └── application_note/                  # Bioinformatics Application Note pipeline & Figure 1
 ├── sample_data/                           # Biological presets
 │   └── sequences.json                     # Curated promoter, exon, and enhancer sequences
-└── tests/                                 # Automated test suite (29 tests: 28 offline + 1 live gRPC)
+└── tests/                                 # Automated test suite (38 tests: 37 offline + 1 live gRPC)
     ├── test_alphagenome_engine.py         # AlphaGenome engine, presets & live gRPC tests
+    ├── test_app_smoke.py                  # Streamlit AppTest UI smoke & regression tests
     ├── test_cli.py                        # CLI execution, validation & telemetry tests
     ├── test_dna_utils.py                  # DNA validation & FASTA tests
     ├── test_model_scoring.py              # Tensor alignment, determinism & no-fallback tests
@@ -278,10 +280,10 @@ EvoScan/
 
 ## 📚 References & Citations
 
-1. **Google DeepMind AlphaGenome Team** (2024). *AlphaGenome Atlas: A 1-Megabase Context Foundation Model for Human Genomics and Dense Epigenomic Variant Scoring*. [DeepMind Science](https://deepmind.google.com/science/alphagenome).
-2. **Dalla-Torre, H., Gonzalez, L., Mendoza-Revilla, J., et al.** (2023). *The Nucleotide Transformer: Building and Evaluating Robust Foundation Models for Human Genomics*. **Nature Biotechnology / bioRxiv**.
-3. **Fowler, D. M., & Fields, S.** (2014). *Deep mutational scanning: a new style of protein and nucleic acid science*. **Nature Methods**, 11(8), 801-807.
-4. **Brandes, N., Goldman, G., Wang, C. H., et al.** (2023). *Genome-wide prediction of disease variant effects with a deep learning model*. **Science**, 381(6664).
+1. **Avsec, Ž., *et al.*** (2026). *Advancing regulatory variant effect prediction with AlphaGenome*. **Nature**, 649(8099), 1206–1218.
+2. **Dalla-Torre, H., Gonzalez, L., Mendoza-Revilla, J., *et al.*** (2025). *Nucleotide Transformer: building and evaluating robust foundation models for human genomics*. **Nature Methods**, 22(2), 287–297.
+3. **Fowler, D. M., & Fields, S.** (2014). *Deep mutational scanning: a new style of protein and nucleic acid science*. **Nature Methods**, 11(8), 801–807.
+4. **Cheng, J., *et al.*** (2023). *Accurate proteome-wide missense variant effect prediction with AlphaMissense*. **Science**, 381(6664), eadg7492.
 
 ---
 

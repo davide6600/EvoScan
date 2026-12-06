@@ -8,28 +8,26 @@ Dual-Engine Platform:
 from __future__ import annotations
 
 import json
-import os
 import time
 from pathlib import Path
-from typing import Dict, Any, Optional
+from typing import Any, Dict
 
-import numpy as np
-import pandas as pd
 import streamlit as st
 
+from evoscan import __version__
 from evoscan.utils import (
     clean_and_validate_dna,
     parse_fasta,
     compute_sequence_stats,
     format_results_to_dataframe,
 )
-from evoscan.model import EvoScanEngine, AVAILABLE_MODELS, DEFAULT_MODEL_ID
+from evoscan.model import EvoScanEngine, AVAILABLE_MODELS
 from evoscan.alphagenome_engine import (
     AlphaGenomeEngine,
     MODALITY_OPTIONS,
     GENOMIC_PRESETS,
     parse_genomic_region,
-    format_atlas_url,
+    resolve_api_key,
 )
 from evoscan.viz import (
     create_saturation_heatmap,
@@ -208,18 +206,16 @@ def main():
         st.sidebar.markdown("### ☁️ **AlphaGenome Atlas Settings**")
 
         # Personal API Key Input (EMPTY BY DEFAULT)
-        env_key = os.environ.get("ALPHAGENOME_API_KEY", "")
-        default_sidebar_key = ""
-
         user_api_key = st.sidebar.text_input(
             "Personal DeepMind API Key",
-            value=default_sidebar_key,
+            value="",
             type="password",
             placeholder="Paste your ALPHAGENOME_API_KEY here...",
             help="Enter your personal Google DeepMind API key. The key is never stored or shared.",
         )
 
-        active_api_key = user_api_key.strip() if user_api_key.strip() else env_key.strip()
+        explicit_key = user_api_key.strip() if user_api_key.strip() else None
+        active_api_key, key_source = resolve_api_key(explicit_key)
 
         if not active_api_key:
             st.sidebar.warning(
@@ -229,7 +225,12 @@ def main():
                 "See guide: `ALPHAGENOME_API_GUIDE.md`"
             )
         else:
-            st.sidebar.success("🔑 **API Key Active** (Personal / Session)")
+            source_labels = {
+                "explicit": "Personal / Session",
+                "env": "Environment Variable",
+                "home_env": "~/.env",
+            }
+            st.sidebar.success(f"🔑 **API Key Active** ({source_labels.get(key_source, 'Configured')})")
 
         # Modality Selection
         st.sidebar.markdown("### 🎛️ **Functional Modality Layer**")
@@ -280,9 +281,9 @@ def main():
 
         st.sidebar.markdown("---")
         st.sidebar.markdown(
-            """
+            f"""
             <div style='font-size:0.75rem; color:#64748B;'>
-                <b>EvoScan v1.3.0</b> • DeepMind AlphaGenome Atlas Engine<br>
+                <b>EvoScan v{__version__}</b> • DeepMind AlphaGenome Atlas Engine<br>
                 <a href='https://deepmind.google.com/science/alphagenome/atlas' target='_blank' style='color:#38BDF8;'>Atlas Web Portal</a> • 
                 <a href='https://deepmind.google.com/science/alphagenome/api' target='_blank' style='color:#C084FC;'>API Registration</a>
             </div>
@@ -480,6 +481,8 @@ def main():
                 tidy_df = res["tidy_df"]
                 ref_seq = res["sequence"]
                 is_phred = (res["modality"] == "AVI_SCORE")
+                raw_mat = res["score_matrix"]
+                is_signed = (not is_phred) and raw_mat.size > 0 and float(raw_mat.min()) < 0.0
                 metric_name = "AVI Phred Score (-10 log10 P)" if is_phred else f"{res['modality']} Impact"
 
                 st.markdown("---")
@@ -508,6 +511,7 @@ def main():
                         colorscale=actual_colorscale,
                         show_values=show_overlay_values,
                         is_phred=is_phred,
+                        is_signed=is_signed,
                         metric_label=metric_name,
                         title=f"AlphaGenome Saturation Mutagenesis: {chrom}:{start}-{end} ({res['modality']})",
                         tidy_df=tidy_df,
@@ -532,21 +536,28 @@ def main():
                         tidy_df=tidy_df,
                         sequence=ref_seq,
                         is_phred=is_phred,
+                        is_signed=is_signed,
                         metric_label=metric_name,
                     )
                     st.plotly_chart(fig_prof, use_container_width=True)
 
                     if not tidy_df.empty:
                         score_col = "avi_phred" if is_phred else "score"
+                        ranked_df = tidy_df.copy()
+                        ranked_df["_rank_val"] = (
+                            ranked_df[score_col].abs() if (is_signed and not is_phred) else ranked_df[score_col]
+                        )
+                        ranked_df = ranked_df.sort_values("_rank_val", ascending=False)
                         top_vulnerable = (
-                            tidy_df.groupby("local_pos")
+                            ranked_df.groupby("local_pos")
                             .agg(
                                 WT=("ref", "first"),
                                 Genomic_Pos=("position", "first"),
-                                Max_Score=(score_col, "max"),
+                                Max_Score=(score_col, "first"),
                                 Top_Mod=("top_modality", "first"),
+                                _rank=("_rank_val", "first"),
                             )
-                            .sort_values("Max_Score", ascending=False)
+                            .sort_values("_rank", ascending=False)
                             .head(3)
                         )
 
@@ -568,10 +579,14 @@ def main():
                 with tab_dist:
                     col_d1, col_d2 = st.columns(2)
                     with col_d1:
-                        fig_dist = create_score_distribution_plot(tidy_df, is_phred=is_phred)
+                        fig_dist = create_score_distribution_plot(
+                            tidy_df, is_phred=is_phred, is_signed=is_signed
+                        )
                         st.plotly_chart(fig_dist, use_container_width=True)
                     with col_d2:
-                        fig_sub = create_substitution_matrix_plot(tidy_df, is_phred=is_phred)
+                        fig_sub = create_substitution_matrix_plot(
+                            tidy_df, is_phred=is_phred, is_signed=is_signed
+                        )
                         st.plotly_chart(fig_sub, use_container_width=True)
 
                 with tab_table:
@@ -580,12 +595,15 @@ def main():
 
                     col_f1, col_f2 = st.columns([0.4, 0.6])
                     with col_f1:
+                        max_phred_val = float(tidy_df["avi_phred"].max()) if not tidy_df.empty else 50.0
+                        slider_max = max(1.0, max_phred_val)
+                        default_min_phred = min(5.0, slider_max)
                         min_phred = st.slider(
                             "Filter by Minimum Phred Score:",
                             min_value=0.0,
-                            max_value=float(tidy_df["avi_phred"].max()) if not tidy_df.empty else 50.0,
-                            value=5.0,
-                            step=1.0,
+                            max_value=slider_max,
+                            value=default_min_phred,
+                            step=0.5 if slider_max < 10.0 else 1.0,
                         )
                     with col_f2:
                         search_var = st.text_input(
@@ -598,9 +616,9 @@ def main():
                         display_table = display_table[display_table["avi_phred"] >= min_phred]
                     if search_var:
                         display_table = display_table[
-                            display_table["variant"].str.contains(search_var, case=False)
-                            | display_table["position"].astype(str).str.contains(search_var)
-                            | display_table["mutation"].str.contains(search_var, case=False)
+                            display_table["variant"].str.contains(search_var, case=False, regex=False, na=False)
+                            | display_table["position"].astype(str).str.contains(search_var, regex=False, na=False)
+                            | display_table["mutation"].str.contains(search_var, case=False, regex=False, na=False)
                         ]
 
                     st.dataframe(
@@ -670,7 +688,7 @@ def main():
                         2. Sign in with your Google account.
                         3. Accept the **Research Use Only (RUO)** terms of service.
                         4. Copy your API key and paste it into EvoScan's left sidebar, or save it to `~/.env` as `ALPHAGENOME_API_KEY=your_key`.
-                        5. Consult [ALPHAGENOME_API_GUIDE.md](ALPHAGENOME_API_GUIDE.md) in this repository for full details.
+                        5. Consult [ALPHAGENOME_API_GUIDE.md](https://github.com/davide6600/EvoScan/blob/main/ALPHAGENOME_API_GUIDE.md) in this repository for full details.
                         """
                     )
 
@@ -680,7 +698,7 @@ def main():
     else:
         st.sidebar.markdown("### 🧪 **Local Foundation Model Settings**")
 
-        model_choices = list(AVAILABLE_MODELS.keys())
+        model_choices = [m for m, cfg in AVAILABLE_MODELS.items() if not cfg.get("is_cloud", False)]
         model_labels = [AVAILABLE_MODELS[m]["name"] for m in model_choices]
         selected_model_idx = st.sidebar.selectbox(
             "Select Model",
@@ -784,12 +802,15 @@ def main():
                 type=["fasta", "fa", "txt", "fna"],
             )
             if uploaded_file is not None:
-                file_content = uploaded_file.getvalue().decode("utf-8")
-                fasta_records = parse_fasta(file_content)
-                if fasta_records:
-                    first_key = list(fasta_records.keys())[0]
-                    raw_seq_input = fasta_records[first_key]
-                    st.success(f"Loaded FASTA record: `{first_key}` ({len(raw_seq_input)} bp)")
+                try:
+                    file_content = uploaded_file.getvalue().decode("utf-8-sig")
+                    fasta_records = parse_fasta(file_content)
+                    if fasta_records:
+                        first_key = list(fasta_records.keys())[0]
+                        raw_seq_input = fasta_records[first_key]
+                        st.success(f"Loaded FASTA record: `{first_key}` ({len(raw_seq_input)} bp)")
+                except UnicodeDecodeError:
+                    st.error("Uploaded file is not valid UTF-8 text. Please upload a plain-text FASTA file.")
 
         cleaned_seq, is_valid, val_msg, warnings = clean_and_validate_dna(raw_seq_input)
 
@@ -974,13 +995,16 @@ def main():
             with tab_table:
                 col_f1, col_f2 = st.columns([0.4, 0.6])
                 with col_f1:
+                    available_effects = list(tidy_df["Effect"].unique())
+                    preferred_defaults = [
+                        "Highly Disruptive / Deleterious",
+                        "Moderately Deleterious",
+                    ]
+                    safe_defaults = [eff for eff in preferred_defaults if eff in available_effects]
                     effect_filter = st.multiselect(
                         "Filter by Functional Effect:",
-                        options=list(tidy_df["Effect"].unique()),
-                        default=[
-                            "Highly Disruptive / Deleterious",
-                            "Moderately Deleterious",
-                        ],
+                        options=available_effects,
+                        default=safe_defaults,
                     )
                 with col_f2:
                     search_mut = st.text_input(
@@ -993,8 +1017,8 @@ def main():
                     filtered_df = filtered_df[filtered_df["Effect"].isin(effect_filter)]
                 if search_mut:
                     filtered_df = filtered_df[
-                        filtered_df["Mutation"].str.contains(search_mut, case=False)
-                        | filtered_df["Position"].astype(str).str.contains(search_mut)
+                        filtered_df["Mutation"].str.contains(search_mut, case=False, regex=False, na=False)
+                        | filtered_df["Position"].astype(str).str.contains(search_mut, regex=False, na=False)
                     ]
 
                 st.dataframe(

@@ -10,6 +10,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from evoscan import __version__
 from evoscan.cli import run_cli
 
 
@@ -101,3 +102,16 @@ def test_cli_module_invocation(tmp_path: Path):
     )
     assert proc.returncode == 0, proc.stderr
     assert out_json.exists()
+
+
+def test_cli_version_flag():
+    repo_root = Path(__file__).resolve().parent.parent
+    proc = subprocess.run(
+        [sys.executable, "-m", "evoscan.cli", "--version"],
+        cwd=str(repo_root),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout.strip() == f"evoscan {__version__}"

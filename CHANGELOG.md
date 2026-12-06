@@ -5,6 +5,31 @@ All notable changes to **EvoScan** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.1] - 2026-12-06
+
+### Added
+- **Shared API Key Resolver (`evoscan.alphagenome_engine.resolve_api_key`)**: Unified API key precedence (`explicit arg > ALPHAGENOME_API_KEY env var > ~/.env`) across both `AlphaGenomeEngine` and the Streamlit UI (`app.py`).
+- **GitHub Actions CI (`.github/workflows/ci.yml`)**: Automated lint (`ruff`), bytecode compilation, offline `pytest` suites (main + benchmark clean-checkout tests), CLI smoke check, and `python -m build` across Python `3.10`, `3.11`, and `3.12`.
+- **Cross-Platform Line Endings (`.gitattributes`)**: Standardized LF line endings for scripts, Python sources, Markdown, and configs.
+- **Expanded Regression & UI Smoke Tests (`tests/test_app_smoke.py`, `tests/`)**: Expanded automated test suite from 29 to **38 tests** (37 offline + 1 live gRPC), including Streamlit `AppTest` end-to-end smoke checks, `max_position_embeddings` guard, `resolve_api_key` precedence, non-masked init error diagnostics, custom `metric_name` formatting, and non-Phred modality visualizations.
+
+### Fixed
+- **Streamlit UI Hardening (`app.py`)**:
+  - Excluded cloud-only `"alphagenome-atlas-grpc"` from the local foundation model dropdown (`not cfg.get("is_cloud", False)`).
+  - Enabled `~/.env` key detection in the AlphaGenome sidebar via `resolve_api_key` while keeping the password field unpopulated.
+  - Guarded `st.multiselect` default effect filters, `st.slider` Phred bounds when `max_phred < 5.0`, literal text search (`regex=False, na=False`), UTF-8 BOM FASTA uploads (`utf-8-sig` with `UnicodeDecodeError` handling), Top-3 hotspot sorting on secondary modalities, and dynamic `evoscan.__version__` display.
+- **AlphaGenome Client Error Diagnostics & Visualization (`evoscan/alphagenome_engine.py`, `evoscan/viz.py`, `evoscan/utils.py`)**:
+  - Surfaced `self._init_error` instead of misreporting `"Missing AlphaGenome API key"` when client initialization fails, with an explicit hint for `anndata`/`./.env` `extra_forbidden` conflicts.
+  - Added `is_signed` support in `evoscan/viz.py` so non-negative AlphaGenome single-modality attributions render sequentially instead of as signed $\Delta\text{LLR}$, and skipped `'N'` reference bases in wild-type heatmap markers.
+  - Honored custom `metric_name` in `format_results_to_dataframe()`.
+- **Local Model & CLI Polish (`evoscan/model.py`, `evoscan/cli.py`)**:
+  - Added `max_position_embeddings` context-length validation and `attention_mask` forwarding in `_score_masked_scan()`.
+  - Set `prog="evoscan"` in `build_parser()` so `python -m evoscan.cli --version` outputs `evoscan 1.3.1`.
+- **Clean-Checkout Benchmark Tests & Ruff Hygiene (`benchmarks/application_note/`, `tests/test_model_scoring.py`)**:
+  - Fixed `F821` (`Tuple` import in `analyze_stats.py`) and removed all `F`/`E9`/`B`/`S110` Ruff findings across `app.py`, `evoscan/`, `tests/`, and `benchmarks/`.
+  - Made `benchmarks/application_note/03_code/tests/test_benchmark_pipeline.py` safe on clean checkouts (skipping generated CSV/UCSC-cache/manuscript checks when absent instead of hitting the network or failing) and updated `reproduce_all.sh` and `.gitignore`.
+  - Mocked Hugging Face `AutoTokenizer.from_pretrained` in `test_invalid_model_raises_no_silent_fallback` for fast offline execution.
+
 ## [1.3.0] - 2026-12-05
 
 ### Added

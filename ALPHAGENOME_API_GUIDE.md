@@ -65,7 +65,7 @@ If you use EvoScan regularly on your local machine or server and prefer not to r
 2. `AlphaGenomeEngine` / the EvoScan CLI automatically checks `~/.env` when `api_key=None` and `ALPHAGENOME_API_KEY` is not set in the shell environment. (Note: a repo-local `./.env` inside `EvoScan/` is **not** auto-loaded unless exported into your shell environment, and passing `api_key=""` explicitly bypasses `~/.env` for offline/test isolation.)
 
 > [!NOTE]
-> `.env` and `.env.*` are included in `.gitignore` to prevent any accidental commit to Git if you store shell environment files locally.
+> `.env` and `.env.*` are included in `.gitignore` to prevent any accidental commit to Git if you store shell environment files locally. **Important:** Do **not** place `ALPHAGENOME_API_KEY` inside a `./.env` file in the EvoScan working directory, because `anndata` (a dependency of `alphagenome`) loads `./.env` with strict `pydantic_settings` (`extra="forbid"`) and will raise a `ValidationError` on unknown keys. Store persistent keys in `~/.env` or export `ALPHAGENOME_API_KEY` in your shell environment instead.
 
 ---
 
@@ -143,7 +143,8 @@ print(f"Connection Status: {ok} - {msg}")
 | Error Message | Likely Cause | Recommended Fix |
 | :--- | :--- | :--- |
 | `UNAUTHENTICATED` / `API_KEY_INVALID` | The key contains whitespace, typos, or has been revoked. | Re-generate your key on [Google DeepMind](https://deepmind.google.com/science/alphagenome/api) and ensure no extra spaces are copied. |
-| `Missing AlphaGenome API key` | No API key was provided via UI, `.env`, or environment variables. | Paste your key in EvoScan's left sidebar. |
+| `Missing AlphaGenome API key` | No API key was provided via UI, `~/.env`, or environment variables. | Paste your key in EvoScan's left sidebar or configure `~/.env` / `ALPHAGENOME_API_KEY`. |
+| `anndata` `ValidationError` / `extra_forbidden` | A repo-local `./.env` in the current working directory defines `ALPHAGENOME_API_KEY` (or another extra variable). | Remove `./.env` from the working directory and store `ALPHAGENOME_API_KEY` in `~/.env` or an environment variable instead. |
 | `PERMISSION_DENIED` | The key is not authorized for the AlphaGenome Atlas endpoint. | Verify that your AlphaGenome RUO application was approved. |
 | `DEADLINE_EXCEEDED` | gRPC network connection timeout. | Check your internet connection or reduce the genomic window length. |
 

@@ -51,7 +51,7 @@ def _load_sequence_from_args(sequence: Optional[str], fasta_path: Optional[str])
 def build_parser() -> argparse.ArgumentParser:
     """Constructs the argument parser for the EvoScan CLI."""
     parser = argparse.ArgumentParser(
-        prog=None,
+        prog="evoscan",
         description="EvoScan CLI for dual-engine zero-shot in silico saturation mutagenesis.",
     )
     parser.add_argument(

@@ -36,4 +36,7 @@ echo "=== [5/5] Generating publication figures & supplementary tables ==="
 "${PYTHON_BIN}" "${PAPER_DIR}/04_figures/scripts/make_figure1.py"
 "${PYTHON_BIN}" "${PAPER_DIR}/03_code/src/build_supplementary_tables.py"
 
+echo "=== [6/6] Verifying benchmark pipeline invariants on generated artifacts ==="
+"${PYTHON_BIN}" -m pytest "${PAPER_DIR}/03_code/tests"
+
 echo "Reproducibility pipeline completed."

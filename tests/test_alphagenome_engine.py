@@ -6,7 +6,6 @@ and live gRPC connection using the designated test credentials.
 
 import os
 import numpy as np
-import pandas as pd
 import pytest
 
 from evoscan.alphagenome_engine import (
@@ -15,6 +14,7 @@ from evoscan.alphagenome_engine import (
     GENOMIC_PRESETS,
     parse_genomic_region,
     format_atlas_url,
+    resolve_api_key,
 )
 from evoscan.utils import format_results_to_dataframe, classify_phred_effect
 from evoscan.viz import (
@@ -67,7 +67,7 @@ def test_format_atlas_url():
 
 def test_genomic_presets_integrity():
     assert len(GENOMIC_PRESETS) >= 6
-    for name, data in GENOMIC_PRESETS.items():
+    for _name, data in GENOMIC_PRESETS.items():
         assert "region" in data
         assert "gene" in data
         assert "description" in data
@@ -75,6 +75,12 @@ def test_genomic_presets_integrity():
         assert chrom == data["chrom"]
         assert start == data["start"]
         assert end == data["end"]
+
+
+def test_modality_options_integrity():
+    assert len(MODALITY_OPTIONS) == 10
+    assert "AVI_SCORE" in MODALITY_OPTIONS
+    assert "PHASTCONS_470_WAY" in MODALITY_OPTIONS
 
 
 def test_classify_phred_effect():
@@ -89,11 +95,46 @@ def test_classify_phred_effect():
 def test_alphagenome_engine_unconfigured():
     engine = AlphaGenomeEngine(api_key="")
     assert not engine.configured
+    assert engine.api_key_source == "none"
     valid, msg = engine.validate_connection()
     assert not valid
     assert "not configured" in msg
 
     with pytest.raises(ValueError, match="Missing AlphaGenome API key"):
+        engine.score_genomic_interval("chr11", 5227022, 5227036)
+
+
+def test_resolve_api_key_precedence(tmp_path, monkeypatch: pytest.MonkeyPatch):
+    fake_home = tmp_path / "home"
+    fake_home.mkdir()
+    (fake_home / ".env").write_text('ALPHAGENOME_API_KEY="home_key_123"\n', encoding="utf-8")
+    monkeypatch.setenv("HOME", str(fake_home))
+    monkeypatch.setenv("USERPROFILE", str(fake_home))
+    monkeypatch.delenv("ALPHAGENOME_API_KEY", raising=False)
+
+    assert resolve_api_key(None) == ("home_key_123", "home_env")
+    assert resolve_api_key("") == ("", "none")
+
+    monkeypatch.setenv("ALPHAGENOME_API_KEY", "env_key_456")
+    assert resolve_api_key(None) == ("env_key_456", "env")
+    assert resolve_api_key("explicit_789") == ("explicit_789", "explicit")
+
+
+def test_alphagenome_init_error_not_masked(monkeypatch: pytest.MonkeyPatch):
+    def _boom(self):
+        self._init_error = "1 validation error for Settings\nalphagenome_api_key\n  Extra inputs are not permitted [type=extra_forbidden]"
+        self.client = None
+        return False
+
+    monkeypatch.setattr(AlphaGenomeEngine, "_initialize_client", _boom)
+    engine = AlphaGenomeEngine(api_key="dummy_test_key")
+    assert engine.configured
+    ok, msg = engine.validate_connection()
+    assert not ok
+    assert "initialization failed" in msg
+    assert "anndata" in msg
+
+    with pytest.raises(RuntimeError, match="initialization failed"):
         engine.score_genomic_interval("chr11", 5227022, 5227036)
 
 

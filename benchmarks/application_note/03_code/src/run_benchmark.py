@@ -185,7 +185,7 @@ def bootstrap_ci(
         starts = np.concatenate(([0], split_pts))
         ends = np.concatenate((split_pts, [len(yt_sorted)]))
         n_clusters = len(starts)
-        cluster_slices = [slice(int(s), int(e)) for s, e in zip(starts, ends)]
+        cluster_slices = [slice(int(s), int(e)) for s, e in zip(starts, ends, strict=True)]
         for _ in range(n_resamples):
             drawn = rng.integers(0, n_clusters, size=n_clusters)
             yt = np.concatenate([yt_sorted[cluster_slices[c]] for c in drawn])

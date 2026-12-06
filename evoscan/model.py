@@ -8,11 +8,9 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import logging
-import math
 from typing import Dict, List, Optional, Tuple, Any
 import numpy as np
 import torch
-import torch.nn.functional as F
 
 logger = logging.getLogger(__name__)
 
@@ -111,6 +109,15 @@ class EvoScanEngine:
                 "Select 'simulation-biophysics-engine' explicitly for offline heuristic scoring."
             ) from e
 
+    def _check_max_token_length(self, input_ids: torch.Tensor) -> None:
+        """Validates that tokenized input does not exceed the model's positional embedding limit."""
+        max_pos = getattr(getattr(self.model, "config", None), "max_position_embeddings", None)
+        if isinstance(max_pos, int) and max_pos > 0 and input_ids.shape[1] > max_pos:
+            raise ValueError(
+                f"Tokenized sequence length ({input_ids.shape[1]} tokens) exceeds model "
+                f"'{self.model_id}' maximum context ({max_pos} tokens). Truncate or split the sequence."
+            )
+
     def _split_into_kmers(self, sequence: str, k: int = 6) -> List[str]:
         """
         Splits sequence into non-overlapping k-mers matching Nucleotide Transformer format.
@@ -143,8 +150,6 @@ class EvoScanEngine:
                 model or tokenizer is not loaded.
         """
         sequence = sequence.upper().strip()
-        length = len(sequence)
-        score_matrix = np.zeros((4, length), dtype=np.float32)
 
         if not self._is_simulation and (self.model is None or self.tokenizer is None):
             raise RuntimeError(
@@ -205,6 +210,7 @@ class EvoScanEngine:
 
         inputs = self.tokenizer(formatted_seq, return_tensors="pt")
         input_ids = inputs["input_ids"].to(self.device)
+        self._check_max_token_length(input_ids)
         attention_mask = inputs.get("attention_mask", None)
         if attention_mask is not None:
             attention_mask = attention_mask.to(self.device)
@@ -316,6 +322,10 @@ class EvoScanEngine:
 
             inputs = self.tokenizer(masked_text, return_tensors="pt")
             input_ids = inputs["input_ids"].to(self.device)
+            self._check_max_token_length(input_ids)
+            attention_mask = inputs.get("attention_mask", None)
+            if attention_mask is not None:
+                attention_mask = attention_mask.to(self.device)
 
             # Find mask token position in input_ids
             mask_positions = (input_ids[0] == mask_token_id).nonzero(as_tuple=True)[0]
@@ -330,7 +340,7 @@ class EvoScanEngine:
                 else contextlib.nullcontext()
             )
             with torch.no_grad(), autocast_ctx:
-                outputs = self.model(input_ids=input_ids)
+                outputs = self.model(input_ids=input_ids, attention_mask=attention_mask)
                 logits = outputs.logits[0, mask_pos]  # Shape: (vocab_size,)
 
             wt_kmer = kmers[chunk_idx]

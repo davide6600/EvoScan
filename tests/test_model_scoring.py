@@ -2,9 +2,12 @@
 Unit tests for EvoScan inference engine, tensor shapes, and mutation scoring logic.
 """
 
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
-from evoscan.model import EvoScanEngine, ALPHABET
+import torch
+from evoscan.model import AVAILABLE_MODELS, ALPHABET, EvoScanEngine
 
 
 def test_split_into_kmers():
@@ -58,7 +61,13 @@ def test_simulation_engine_deterministic():
     assert np.allclose(m1, m2)
 
 
-def test_invalid_model_raises_no_silent_fallback():
+def test_invalid_model_raises_no_silent_fallback(monkeypatch: pytest.MonkeyPatch):
+    import transformers
+
+    def _fail_from_pretrained(*args, **kwargs):
+        raise OSError("Repository not found (mocked offline)")
+
+    monkeypatch.setattr(transformers.AutoTokenizer, "from_pretrained", _fail_from_pretrained)
     engine = EvoScanEngine(model_id="nonexistent/invalid-evoscan-model-xyz", device="cpu", use_half_precision=False)
     with pytest.raises(RuntimeError, match="Failed to load Hugging Face model"):
         engine.load_model()
@@ -69,3 +78,17 @@ def test_score_sequence_unloaded_model_raises_no_silent_fallback():
     engine = EvoScanEngine(model_id="InstaDeepAI/nucleotide-transformer-v2-100m-multi-species", device="cpu", use_half_precision=False)
     with pytest.raises(RuntimeError, match="is not loaded"):
         engine.score_sequence("ATGCATGCATGC")
+
+
+def test_max_position_embeddings_guard():
+    engine = EvoScanEngine(model_id="InstaDeepAI/nucleotide-transformer-500m-human-ref", device="cpu", use_half_precision=False)
+    engine.model = SimpleNamespace(config=SimpleNamespace(max_position_embeddings=8))
+    too_long = torch.zeros((1, 10), dtype=torch.long)
+    with pytest.raises(ValueError, match="exceeds model .* maximum context"):
+        engine._check_max_token_length(too_long)
+
+
+def test_available_models_cloud_flag():
+    local_models = [m for m, cfg in AVAILABLE_MODELS.items() if not cfg.get("is_cloud", False)]
+    assert "alphagenome-atlas-grpc" not in local_models
+    assert "simulation-biophysics-engine" in local_models

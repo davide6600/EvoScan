@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
-from typing import Optional, List, Dict, Any
+from typing import Optional
 
 COLORSCALES = {
     "RdBu_r (Biomolecular Standard)": "RdBu_r",
@@ -30,6 +30,7 @@ def create_saturation_heatmap(
     z_min: Optional[float] = None,
     z_max: Optional[float] = None,
     is_phred: bool = False,
+    is_signed: bool = True,
     metric_label: str = "Δ Log-Likelihood Ratio (LLR)",
     title: str = "Saturation Mutagenesis Heatmap (Deep Mutational Scanning)",
     tidy_df: Optional[pd.DataFrame] = None,
@@ -75,7 +76,7 @@ def create_saturation_heatmap(
     hover_text = []
     for y_idx, mut_base in enumerate(y_labels):
         row_hover = []
-        for x_idx, col_name in enumerate(x_labels):
+        for x_idx, _col_name in enumerate(x_labels):
             pos_num = x_idx + 1
             wt_base = sequence[x_idx]
             score = float(z_values[y_idx, x_idx])
@@ -111,8 +112,30 @@ def create_saturation_heatmap(
                         text += f"<br><b>Top Modality:</b> {top_mod}"
                     if pct is not None and not is_wt:
                         text += f"<br><b>Genome Percentile:</b> Top {pct:.2f}%"
+            elif not is_signed:
+                # Non-negative AlphaGenome single-modality attribution score
+                if is_wt:
+                    status = "🟢 <b>Wild-Type Reference (Baseline)</b>"
+                elif score > 0.0:
+                    status = "🟠 <b>Active Modality Attribution</b>"
+                else:
+                    status = "⚪ <b>Baseline / Zero Attribution</b>"
+
+                text = (
+                    f"<b>Locus:</b> Position {pos_num} ({wt_base})<br>"
+                    f"<b>Mutation:</b> {wt_base}{pos_num}{mut_base}<br>"
+                    f"<b>{metric_label}:</b> {score:.3f}<br>"
+                    f"<b>Status:</b> {status}"
+                )
+                if extra_meta is not None:
+                    top_mod = extra_meta.get("top_modality")
+                    avi_phred = extra_meta.get("avi_phred")
+                    if top_mod and top_mod != "Unassigned":
+                        text += f"<br><b>Top Modality:</b> {top_mod}"
+                    if avi_phred is not None and not is_wt:
+                        text += f"<br><b>Global AVI Phred:</b> {float(avi_phred):.2f}"
             else:
-                # Nucleotide Transformer ΔLLR
+                # Nucleotide Transformer ΔLLR (or signed modality)
                 if is_wt:
                     status = "🟢 <b>Wild-Type (Reference)</b>"
                 elif score <= -2.0:
@@ -150,6 +173,19 @@ def create_saturation_heatmap(
             zmin=0.0 if z_min is None else z_min,
             zmax=max(35.0, max_val) if z_max is None else z_max,
         )
+    elif not is_signed:
+        # Sequential scale for non-negative single-modality attributions
+        actual_scale = colorscale if colorscale not in ["RdBu_r", "Picnic"] else "YlOrRd"
+        heatmap_args = dict(
+            z=z_values,
+            x=x_labels,
+            y=y_labels,
+            text=hover_text,
+            hoverinfo="text",
+            colorscale=actual_scale,
+            zmin=0.0 if z_min is None else z_min,
+            zmax=max(max_val, 1e-3) if z_max is None else z_max,
+        )
     else:
         # Divergent scale centered at 0
         abs_limit = max(abs(min_val), abs(max_val), 1.5)
@@ -183,12 +219,13 @@ def create_saturation_heatmap(
         )
     )
 
-    # Add markers for Wild-Type reference diagonal
+    # Add markers for Wild-Type reference diagonal (skip degenerate 'N' bases)
     wt_x = []
     wt_y = []
     for idx, wt_base in enumerate(sequence):
-        wt_x.append(x_labels[idx])
-        wt_y.append(wt_base)
+        if wt_base in {"A", "C", "G", "T"}:
+            wt_x.append(x_labels[idx])
+            wt_y.append(wt_base)
 
     fig.add_trace(
         go.Scatter(
@@ -284,6 +321,7 @@ def create_position_sensitivity_plot(
     tidy_df: pd.DataFrame,
     sequence: str,
     is_phred: bool = False,
+    is_signed: bool = True,
     metric_label: str = "ΔLLR",
 ) -> go.Figure:
     """
@@ -328,6 +366,13 @@ def create_position_sensitivity_plot(
         bar_title = "Peak Vulnerability (Max Phred)"
         line_title = "Mean Vulnerability (Mean Phred)"
         y_title = "<b>Vulnerability Degree (AVI Phred -10 log10 P)</b>"
+    elif not is_signed:
+        # For non-negative AlphaGenome single-modality attributions
+        pos_stats["Peak_Impact"] = pos_stats["Max_Score"]
+        pos_stats["Avg_Impact"] = pos_stats["Mean_Score"]
+        bar_title = f"Peak Attribution (Max {metric_label})"
+        line_title = f"Mean Attribution ({metric_label})"
+        y_title = f"<b>{metric_label}</b>"
     else:
         # For ΔLLR: negative score = deleterious
         pos_stats["Peak_Impact"] = np.abs(pos_stats["Min_Score"])
@@ -402,6 +447,7 @@ def create_position_sensitivity_plot(
 def create_score_distribution_plot(
     tidy_df: pd.DataFrame,
     is_phred: bool = False,
+    is_signed: bool = True,
 ) -> go.Figure:
     """
     Creates an interactive histogram showing the distribution of mutation scores.
@@ -453,6 +499,15 @@ def create_score_distribution_plot(
             labels={score_col: "AlphaGenome AVI Score (Phred -10 log10 P)"},
         )
         x_title = "<b>AlphaGenome AVI Score (Phred)</b>"
+    elif not is_signed:
+        fig = px.histogram(
+            mutants,
+            x=score_col,
+            nbins=30,
+            color_discrete_sequence=["#F97316"],
+            labels={score_col: "Modality Attribution Score"},
+        )
+        x_title = "<b>Modality Attribution Score</b>"
     else:
         color_map = {
             "Highly Disruptive / Deleterious": "#EF4444",
@@ -507,6 +562,7 @@ def create_score_distribution_plot(
 def create_substitution_matrix_plot(
     tidy_df: pd.DataFrame,
     is_phred: bool = False,
+    is_signed: bool = True,
 ) -> go.Figure:
     """
     Creates a 4x4 matrix plot showing average delta-score or Phred score for every WT -> Mutant base transition.
@@ -540,6 +596,12 @@ def create_substitution_matrix_plot(
     if is_phred:
         colorscale = "YlOrRd"
         color_label = "Mean AVI Phred"
+        imshow_args = dict(
+            color_continuous_scale=colorscale,
+        )
+    elif not is_signed:
+        colorscale = "YlOrRd"
+        color_label = "Mean Attribution"
         imshow_args = dict(
             color_continuous_scale=colorscale,
         )

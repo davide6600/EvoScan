@@ -249,19 +249,21 @@ def format_results_to_dataframe(
                 classification = classify_mutation_effect(score, wt_base, mut_base)
                 disruption = abs(score) if not is_wt else 0.0
 
-            rows.append(
-                {
-                    "Position": pos_num,
-                    "WT_Base": wt_base,
-                    "Mutant_Base": mut_base,
-                    "Mutation": mutation_name,
-                    "Delta_Score_LLR": round(score, 4),
-                    "Score": round(score, 4),
-                    "Is_WildType": is_wt,
-                    "Effect": classification,
-                    "Disruption_Level": round(disruption, 4),
-                }
-            )
+            row_data = {
+                "Position": pos_num,
+                "WT_Base": wt_base,
+                "Mutant_Base": mut_base,
+                "Mutation": mutation_name,
+                "Delta_Score_LLR": round(score, 4),
+                "Score": round(score, 4),
+                "Is_WildType": is_wt,
+                "Effect": classification,
+                "Disruption_Level": round(disruption, 4),
+            }
+            if metric_name and metric_name not in {"Delta_Score_LLR", "Score"}:
+                row_data[metric_name] = round(score, 4)
+
+            rows.append(row_data)
 
     tidy_df = pd.DataFrame(rows)
     return wide_df, tidy_df

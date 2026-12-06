@@ -40,3 +40,9 @@ Thumbs.db
 *.egg-info/
 build/
 dist/
+
+# Benchmark generated data & caches (regenerated via reproduce_all.sh)
+benchmarks/application_note/02_data/raw/
+benchmarks/application_note/02_data/processed/ucsc_cache/
+benchmarks/application_note/02_data/processed/alphagenome_cache/
+benchmarks/application_note/04_figures/output/

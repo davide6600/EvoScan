@@ -3,7 +3,6 @@ Unit tests for EvoScan DNA utilities, FASTA parser, and statistical metrics.
 """
 
 import numpy as np
-import pytest
 from evoscan.utils import (
     clean_and_validate_dna,
     parse_fasta,
@@ -91,6 +90,11 @@ def test_format_results_to_dataframe():
     assert len(wt_rows) == 4
     for _, row in wt_rows.iterrows():
         assert row["Delta_Score_LLR"] == 0.0
+
+    # Verify custom metric_name is honored
+    _, custom_df = format_results_to_dataframe(scores, seq, metric_name="MERGED_SPLICING")
+    assert "MERGED_SPLICING" in custom_df.columns
+    assert custom_df["MERGED_SPLICING"].equals(custom_df["Score"])
 
 
 def test_classify_mutation_effect():

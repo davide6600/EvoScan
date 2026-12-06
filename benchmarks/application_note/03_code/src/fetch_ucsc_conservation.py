@@ -189,7 +189,6 @@ def main() -> None:
     args = parser.parse_args()
 
     paper_root = Path(__file__).resolve().parents[2]
-    proc_dir = paper_root / "02_data" / "processed"
     manifest_path = resolve_paper_path("02_data/processed/loci_manifest.json", paper_root)
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     cache_dir = resolve_paper_path("02_data/processed/ucsc_cache", paper_root)
