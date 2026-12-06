@@ -47,3 +47,25 @@ def test_short_sequence_handling():
     seq = "ATGC"
     matrix, meta = engine.score_sequence(seq)
     assert matrix.shape == (4, 4)
+
+
+def test_simulation_engine_deterministic():
+    engine = EvoScanEngine(model_id="simulation-biophysics-engine")
+    engine.load_model()
+    seq = "GGGCGGGACGGGGGCGGGGCGGGCGCTATAAAAGGCGGAGCTTG"
+    m1, _ = engine.score_sequence(seq)
+    m2, _ = engine.score_sequence(seq)
+    assert np.allclose(m1, m2)
+
+
+def test_invalid_model_raises_no_silent_fallback():
+    engine = EvoScanEngine(model_id="nonexistent/invalid-evoscan-model-xyz", device="cpu", use_half_precision=False)
+    with pytest.raises(RuntimeError, match="Failed to load Hugging Face model"):
+        engine.load_model()
+    assert not engine._is_simulation
+
+
+def test_score_sequence_unloaded_model_raises_no_silent_fallback():
+    engine = EvoScanEngine(model_id="InstaDeepAI/nucleotide-transformer-v2-100m-multi-species", device="cpu", use_half_precision=False)
+    with pytest.raises(RuntimeError, match="is not loaded"):
+        engine.score_sequence("ATGCATGCATGC")

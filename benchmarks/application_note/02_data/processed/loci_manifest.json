@@ -1,0 +1,187 @@
+{
+  "assembly": "GRCh38",
+  "datasets": {
+    "HBB": {
+      "dataset": "HBB",
+      "urn": "urn:mavedb:00000018-a-1",
+      "organism": "Homo sapiens",
+      "human_grch38_eligible": true,
+      "grch38_verified": true,
+      "n_snvs": 561,
+      "n_functional_p05": 244,
+      "processed_csv": "02_data/processed/hbb_variants.csv",
+      "processed_sha256": "284d6b46f59a8dc8191807e4840a805957bed66240345d8344b799dc3a120e8c",
+      "windows": [
+        {
+          "window_id": "HBB_locus",
+          "chrom": "chr11",
+          "start_1based": 5227022,
+          "end_1based": 5227208,
+          "length_bp": 187,
+          "sequence_grch38_fwd": "GGTGTCTGTTTGAGGTTGCTAGTGAACACAGTTGTGTCAGAAGCAAATGTAAGCAATAGATGGCTCTGCCCTGACTTTTATGCCCAGCCCTGGCTCCTGCCCTCCCTGCTCCTGGGAGTAGATTGGCCAACCCTAGGGTGTGGCTCCACAGGGTGAGGTCTAAGTGATGACAGCCGTACCTGTCCTT"
+        }
+      ]
+    },
+    "SORT1": {
+      "dataset": "SORT1",
+      "urn": "urn:mavedb:00000029-a-1",
+      "organism": "Homo sapiens",
+      "human_grch38_eligible": true,
+      "grch38_verified": true,
+      "n_snvs": 1790,
+      "n_functional_p05": 1155,
+      "processed_csv": "02_data/processed/sort1_variants.csv",
+      "processed_sha256": "9a8487647ee9a2d1efcbc0832f15d4b44b2f3b70a745d7aaab4c163707ada83f",
+      "windows": [
+        {
+          "window_id": "SORT1_locus",
+          "chrom": "chr1",
+          "start_1based": 109274652,
+          "end_1based": 109275251,
+          "length_bp": 600,
+          "sequence_grch38_fwd": "GAACTGGAAAAGCCCTGTCCGGTGAGGGGGCAGAAGGACTCAGCGCCCCTGGACCCCCAAATGCTGCATGAACACATTTTCAGGGGAGCCTGTGCCCCCAGGCGGGGGTCGGGCAGCCCCAGCCCCTCTCCTTTTCCTGGACTCTGGCCGTGCGCGGCAGCCCAGGTGTTTGCTCAGTTGCTGACCCAAAAGTGCTTCATTTTTCGTGCCCGCCCCGCGCCCCGGGCAGGCCAGTCATGTGTTAAGTTGCGCTTCTTTGCTGTGATGTGGGTGGGGGAGGAAGAGTAAACACAGTGCTGGCTCGGCTGCCCTGAGGGTGCTCAATCAAGCACAGGTTTCAAGTCTGGGTTCTGGTGTCCACTCACCCACCCCACCCCCCAAAATCAGACAAATGCTACTTTGTCTAACCTGCTGTGGCCTCTGAGACATGTTCTATTTTTAACCCCTTCTTGGAATTGGCTCTCTTCTTCAAAGGACCAGGTCCTGTTCCTCTTTCTCCCCGACTCCACCCCAGCTCCCTGTGAAGAGAGAGTTAATATATTTGTTTTATTTATTTGCTTTTTGTGTTGGGATGGGTTCGTGTCCAGTCCCGGGGGTCTG"
+        }
+      ]
+    },
+    "BRCA1": {
+      "dataset": "BRCA1",
+      "urn": "urn:mavedb:00000097-0-2",
+      "organism": "Homo sapiens",
+      "human_grch38_eligible": true,
+      "grch38_verified": true,
+      "n_snvs": 3893,
+      "n_non_functional": 823,
+      "n_windows": 13,
+      "processed_csv": "02_data/processed/brca1_variants.csv",
+      "processed_sha256": "d8578e0c9c6765d8527dbc48b0096d990ab2c48b1c1336dc6711c4293cc48b84",
+      "windows": [
+        {
+          "window_id": "BRCA1_win_01",
+          "chrom": "chr17",
+          "start_1based": 43045693,
+          "end_1based": 43045824,
+          "length_bp": 132,
+          "sequence_grch38_fwd": "GGGGATCTGGGGTATCAGGTAGGTGTCCAGCTCCTGGCACTGGTAGAGTGCTACACTGTCCAACACCCACTCTCGGGTCACCACAGGTGCCTCACACATCTGCCCAATTGCTGGAGACAGAGAACACAAGCA"
+        },
+        {
+          "window_id": "BRCA1_win_02",
+          "chrom": "chr17",
+          "start_1based": 43047606,
+          "end_1based": 43047729,
+          "length_bp": 124,
+          "sequence_grch38_fwd": "GGACCCCATATAGCACAGGTACATGCAGGCACCTTACCATGGAAGCCATTGTCCTCTGTCCAGGCATCTGGCTGCACAACCACAATTGGGTGGACACCCTGGATCCCCAGGAAGGAAAGAGCAT"
+        },
+        {
+          "window_id": "BRCA1_win_03",
+          "chrom": "chr17",
+          "start_1based": 43049091,
+          "end_1based": 43049219,
+          "length_bp": 129,
+          "sequence_grch38_fwd": "TCCCTCTCTGACAGGGCACCCAATACTTACTGTGCCAAGGGTGAATGATGAAAGCTCCTTCACCACAGAAGCACCACACAGCTGTACCATCCATTCCAGTTGATCTAAAATGGACATTTAGATGTAAAA"
+        },
+        {
+          "window_id": "BRCA1_win_04",
+          "chrom": "chr17",
+          "start_1based": 43051028,
+          "end_1based": 43051151,
+          "length_bp": 124,
+          "sequence_grch38_fwd": "GGTGCTGGAACTCTGGGGTTCTCCCAGGCTCTTACCTGTGGGCATGTTGGTGAAGGGCCCATAGCAACAGATTTCTAGCCCCCTGAAGATCTGGAAGAAGAGAGGAAGAGAGAGGGACAGGGGA"
+        },
+        {
+          "window_id": "BRCA1_win_05",
+          "chrom": "chr17",
+          "start_1based": 43057030,
+          "end_1based": 43057157,
+          "length_bp": 128,
+          "sequence_grch38_fwd": "AACTTGAGGGAGGGAGCTTTACCTTTCTGTCCTGGGATTCTCTTGCTCGCTTTGGACCTTGGTGGTTTCTTCCATTGACCACATCTCCTCTGACTTCAAAATCATGCTGAAAGAAACCAAACACAACC"
+        },
+        {
+          "window_id": "BRCA1_win_06",
+          "chrom": "chr17",
+          "start_1based": 43063291,
+          "end_1based": 43063415,
+          "length_bp": 125,
+          "sequence_grch38_fwd": "TGAATGAATATCTCTGGTTAGTTTGTAACATCAAGTACTTACCTCATTCAGCATTTTTCTTTCTTTAATAGACTGGGTCACCCCTAAAGAGATCATAGAAAAGACAGGTTACATACAGCAGAAGA"
+        },
+        {
+          "window_id": "BRCA1_win_07",
+          "chrom": "chr17",
+          "start_1based": 43063852,
+          "end_1based": 43063973,
+          "length_bp": 122,
+          "sequence_grch38_fwd": "GGAGAAATAGTATTATACTTACAGAAATAGCTAACTACCCATTTTCCTCCCGCAATTCCTAGAAAATATTTCAGTGTCCGTTCACACACAAACTCAGCATCTGCAGAATGAAAAACACTCAA"
+        },
+        {
+          "window_id": "BRCA1_win_08",
+          "chrom": "chr17",
+          "start_1based": 43067586,
+          "end_1based": 43067717,
+          "length_bp": 132,
+          "sequence_grch38_fwd": "TCTGTAAAGGTTCTTGGTATACCTGTTTTCATAACAACATGAGTAGTCTCTTCAGTAATTAGATTAGTTAAAGTGATGTGGTGTTTTCTGGCAAACTTGTACACGAGCATCTGAAATTAAATCAAATATTCC"
+        },
+        {
+          "window_id": "BRCA1_win_09",
+          "chrom": "chr17",
+          "start_1based": 43070906,
+          "end_1based": 43071035,
+          "length_bp": 130,
+          "sequence_grch38_fwd": "AGATACATATGGATACACTCACAAATTCTTCTGGGGTCAGGCCAGACACCACCATGGACATTCTTTTGTTGACCCTTTCTGTTGAAGCTGTCAATTCTGGCTTCTCCCTGCTCACACTTTCTTCCATTGC"
+        },
+        {
+          "window_id": "BRCA1_win_10",
+          "chrom": "chr17",
+          "start_1based": 43104846,
+          "end_1based": 43104978,
+          "length_bp": 133,
+          "sequence_grch38_fwd": "TCTTGGGATATTCAACACTTACACTCCAAACCTGTGTCAAGCTGAAAAGCACAAATGATTTTCAATAGCTCTTCAACAAGTTGACTAAATCTCGTACTTTCTTGTAGGCTCCTGAAATTAAATTGTTTGAGAA"
+        },
+        {
+          "window_id": "BRCA1_win_11",
+          "chrom": "chr17",
+          "start_1based": 43106434,
+          "end_1based": 43106557,
+          "length_bp": 124,
+          "sequence_grch38_fwd": "GCATCATTACCAAATTATATACCTTTTGGTTATATCATTCTTACATAAAGGACACTGTGAAGGCCCTTTCTTCTGGTTGAGAAGTTTCAGCATGCAAAATCTATAAATTATAAAGAAAGAAAGA"
+        },
+        {
+          "window_id": "BRCA1_win_12",
+          "chrom": "chr17",
+          "start_1based": 43115691,
+          "end_1based": 43115814,
+          "length_bp": 124,
+          "sequence_grch38_fwd": "CTAATAATGGAGCCACATAACACATTCAAACTTACTTGCAAAATATGTGGTCACACTTTGTGGAGACAGGTTCCTTGATCAACTCCAGACTAGCAGGGTAGGGGGGGAGAAAAAGAAAATAAAT"
+        },
+        {
+          "window_id": "BRCA1_win_13",
+          "chrom": "chr17",
+          "start_1based": 43124001,
+          "end_1based": 43124130,
+          "length_bp": 130,
+          "sequence_grch38_fwd": "TCTTGTGCTGACTTACCAGATGGGACACTCTAAGATTTTCTGCATAGCATTAATGACATTTTGTACTTCTTCAACGCGAAGAGCAGATAAATCCATTTCTTTCTGTTCCAATGAACTTTAACACATTAGA"
+        }
+      ]
+    },
+    "SUL1": {
+      "dataset": "SUL1",
+      "urn": "urn:mavedb:00000009-a-1",
+      "organism": "Saccharomyces cerevisiae",
+      "human_grch38_eligible": false,
+      "grch38_verified": false,
+      "n_snvs": 1460,
+      "n_effect_5pct": 108,
+      "n_deleterious_5pct": 100,
+      "processed_csv": "02_data/processed/sul1_variants.csv",
+      "processed_sha256": "401aa52dfde1d0798879e82b8a64240413da3b5c664916a64a099ce918d45844",
+      "windows": [
+        {
+          "window_id": "SUL1_locus",
+          "chrom": "sacCer_SUL1_promoter",
+          "start_1based": 1,
+          "end_1based": 493,
+          "length_bp": 493,
+          "sequence_grch38_fwd": "CGCCACCTCGAGTGCACTTTTTTTAATAAAGATCTCGTGTAATTGTCCAAATCTGACTTTTTCTTATAGTCTCGCTGGAACCACAGTGCGGCTTTGCAATTTTGCAAATCGGAATTTGAGTCACAGATCCCAGAAAAACTCCACACCTTCCCCACGCAGCAAGCGATAACGAACAAGTTGTCAAATTAGACCCATAATAATTTTGAACACTTCTACCTGTTCATGTCTTTTCTCGAACACTGTCATTTGAAATTATGCACTGTGAAAAAAAGAAACAAAGACCAAAAGAATAATATAAATAGTGAAGTAAAATGTGTTGTAATGCACATGGATCTTGTACTGCTCAAACTTAATATTTCTATTGTAGAAAAATTTTCGATTTAAAATTGTGAAACCGATTATATAAAAGTATATTAGCTGACATTAACGTCTCAAAACCAGGTCAATAGCTTTAAAAATAAAAATAAATCCCTGCAGAATACTCGGAAAGAAT"
+        }
+      ]
+    }
+  }
+}

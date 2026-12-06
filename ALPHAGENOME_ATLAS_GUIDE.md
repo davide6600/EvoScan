@@ -54,7 +54,7 @@ AlphaGenome processes an ultra-long context window of up to **1 Mb ($2^{20} = 1,
 
 ## 3. The 18 Biological Modalities of AlphaGenome Variant Impact (AVI)
 
-The **AVI** framework decomposes variant impact into **18 interpretable functional categories**:
+The **AVI** framework decomposes variant impact into **18 interpretable functional categories** (all 18 are surfaced via `top_modality` feature attribution in EvoScan, while EvoScan's `MODALITY_OPTIONS` exposes `AVI_SCORE` plus 9 primary single-modality layers for interactive heatmap rendering and CLI `--modality` selection):
 
 | # | Modality Key (`modality_key`) | Atlas Display Label | Biological Category | Description & Biological Mechanism |
 |:--:|:---|:---|:---|:---|

@@ -35,3 +35,8 @@ venv.bak/
 .DS_Store
 Thumbs.db
 *.log
+
+# Packaging & build artifacts
+*.egg-info/
+build/
+dist/

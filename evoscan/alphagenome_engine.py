@@ -77,12 +77,12 @@ MODALITY_OPTIONS: Dict[str, Dict[str, str]] = {
 # Curated Biological & Clinical Genomic Presets
 GENOMIC_PRESETS: Dict[str, Dict[str, Any]] = {
     "HBB Promoter (Beta-Globin TATA & CACC Core)": {
-        "region": "chr11:5225720-5225780",
+        "region": "chr11:5227022-5227208",
         "chrom": "chr11",
-        "start": 5225720,
-        "end": 5225780,
+        "start": 5227022,
+        "end": 5227208,
         "gene": "HBB",
-        "description": "Critical promoter controlling hemoglobin subunit beta expression. Mutations cause beta-thalassemia.",
+        "description": "Canonical HBB promoter (GRCh38) controlling hemoglobin subunit beta expression; mutations cause beta-thalassemia.",
     },
     "TP53 Exon 5 (Tumor Suppressor DNA-Binding Core)": {
         "region": "chr17:7676080-7676150",
@@ -132,7 +132,7 @@ def parse_genomic_region(region_str: str, max_window: int = 1000) -> Tuple[str, 
     Parses and validates a genomic region string in 'chr:start-end' format.
 
     Args:
-        region_str: String like 'chr11:5225720-5225780' or '11:5,225,720-5,225,780'.
+        region_str: String like 'chr11:5227022-5227208' or '11:5,227,022-5,227,208'.
         max_window: Maximum allowed window width (default 1000 bp).
 
     Returns:
@@ -143,7 +143,7 @@ def parse_genomic_region(region_str: str, max_window: int = 1000) -> Tuple[str, 
     if not match:
         raise ValueError(
             f"Invalid genomic region format: '{region_str}'. "
-            "Use 'chr:start-end' (e.g. 'chr11:5225720-5225780')."
+            "Use 'chr:start-end' (e.g. 'chr11:5227022-5227208')."
         )
 
     chrom_raw, start_str, end_str = match.groups()
@@ -184,10 +184,10 @@ class AlphaGenomeEngine:
     """
 
     def __init__(self, api_key: Optional[str] = None):
-        # Resolve API key priority: Explicit argument -> Environment variable -> ~/.env
-        self.api_key = api_key or os.environ.get("ALPHAGENOME_API_KEY", "")
+        # Resolve API key priority: Explicit argument (even "" if passed explicitly) -> Environment variable -> ~/.env
+        self.api_key = os.environ.get("ALPHAGENOME_API_KEY", "") if api_key is None else api_key
 
-        if not self.api_key:
+        if api_key is None and not self.api_key:
             # Check ~/.env
             home_env = os.path.expanduser("~/.env")
             if os.path.exists(home_env):

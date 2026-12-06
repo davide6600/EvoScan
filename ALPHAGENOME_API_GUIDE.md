@@ -30,14 +30,16 @@ EvoScan supports three flexible methods to load your API key:
 
 ```mermaid
 flowchart TD
-    A["EvoScan Startup"] --> B{"Key entered in Sidebar UI?"}
-    B -- "Yes (Highest Priority)" --> C["Use UI Session Key"]
-    B -- "No" --> D{"ALPHAGENOME_API_KEY env var set?"}
-    D -- "Yes" --> E["Use Key from Environment / .env"]
+    A["EvoScan Startup / CLI"] --> B{"Key entered in UI or --api-key?"}
+    B -- "Yes (Highest Priority, incl. '')" --> C["Use Explicit Key ('' disables fallback)"]
+    B -- "No (api_key is None)" --> D{"ALPHAGENOME_API_KEY env var set?"}
+    D -- "Yes" --> E["Use Key from ALPHAGENOME_API_KEY Env Var"]
     D -- "No" --> F{"~/.env file present?"}
     F -- "Yes" --> G["Use Key from ~/.env"]
-    F -- "No" --> H["Unconfigured Mode: Prompts for Input"]
+    F -- "No" --> H["Unconfigured Mode: Prompts / Raises ValueError"]
 ```
+
+> **Precedence Rule (`AlphaGenomeEngine(api_key=...)`):** `explicit api_key (including "") > ALPHAGENOME_API_KEY environment variable > ~/.env (checked only when api_key is None and the env var is unset)`. Passing `api_key=""` intentionally isolates offline runs or tests from `~/.env`.
 
 ### Method A: Directly in the EvoScan Web Interface (Recommended)
 1. Launch the web application:
@@ -52,18 +54,18 @@ flowchart TD
 
 ---
 
-### Method B: Local `.env` Configuration File (Persistent)
+### Method B: Home `~/.env` Configuration File (Persistent)
 If you use EvoScan regularly on your local machine or server and prefer not to re-enter your key on every session:
 
-1. Create or edit a `.env` file in the root project directory:
+1. Create or edit a `.env` file in your **home directory** (`~/.env`):
    ```bash
-   # Path: EvoScan/.env
+   # Path: ~/.env
    ALPHAGENOME_API_KEY=AIzaSy_YOUR_PERSONAL_API_KEY_HERE
    ```
-2. EvoScan will automatically detect and load the key on launch.
+2. `AlphaGenomeEngine` / the EvoScan CLI automatically checks `~/.env` when `api_key=None` and `ALPHAGENOME_API_KEY` is not set in the shell environment. (Note: a repo-local `./.env` inside `EvoScan/` is **not** auto-loaded unless exported into your shell environment, and passing `api_key=""` explicitly bypasses `~/.env` for offline/test isolation.)
 
 > [!NOTE]
-> `.env` and `.env.*` are already included in `.gitignore` to prevent any accidental commit to Git.
+> `.env` and `.env.*` are included in `.gitignore` to prevent any accidental commit to Git if you store shell environment files locally.
 
 ---
 
@@ -88,6 +90,17 @@ If you run EvoScan inside Docker containers, automated workflows, or custom Pyth
   streamlit run app.py
   ```
 
+- **Reproducible CLI (`evoscan` / `python -m evoscan.cli`):**
+  ```bash
+  export ALPHAGENOME_API_KEY="your_personal_api_key"
+  evoscan --engine alphagenome \
+    --region chr11:5227022-5227208 \
+    --modality AVI_SCORE \
+    --out-csv hbb_variants.csv \
+    --out-json hbb_meta.json
+  ```
+  *(Or pass `--api-key "your_personal_api_key"` explicitly on the command line.)*
+
 ---
 
 ## 3. Verifying gRPC Connectivity
@@ -98,11 +111,12 @@ You can verify that your API key is active and that DeepMind's gRPC endpoints re
 python -m pytest tests/test_alphagenome_engine.py
 ```
 
-If the key is valid, the tests will pass:
+If `ALPHAGENOME_API_KEY` (or `ALPHAGENOME_TEST_API_KEY`) is set in your shell environment and valid, all 8 tests will pass:
 ```text
 tests\test_alphagenome_engine.py ........ [100%]
 ============================= 8 passed in 3.12s ==============================
 ```
+If no API key is set in the shell environment, the 7 offline unit tests pass and `test_alphagenome_live_grpc_integration` is automatically skipped (`7 passed, 1 skipped`).
 
 Or perform a rapid Python probe from your terminal:
 

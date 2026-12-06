@@ -29,16 +29,16 @@ TEST_API_KEY = os.environ.get("ALPHAGENOME_API_KEY", os.environ.get("ALPHAGENOME
 
 
 def test_parse_genomic_region_valid():
-    chrom, start, end = parse_genomic_region("chr11:5225720-5225780")
+    chrom, start, end = parse_genomic_region("chr11:5227022-5227208")
     assert chrom == "chr11"
-    assert start == 5225720
-    assert end == 5225780
+    assert start == 5227022
+    assert end == 5227208
 
     # Comma-formatted and prefix-less
-    chrom2, start2, end2 = parse_genomic_region("11:5,225,720-5,225,780")
+    chrom2, start2, end2 = parse_genomic_region("11:5,227,022-5,227,208")
     assert chrom2 == "chr11"
-    assert start2 == 5225720
-    assert end2 == 5225780
+    assert start2 == 5227022
+    assert end2 == 5227208
 
     # Sex chromosome
     chrom3, start3, end3 = parse_genomic_region("chrX:101386210-101386270")
@@ -59,9 +59,9 @@ def test_parse_genomic_region_invalid():
 
 
 def test_format_atlas_url():
-    url = format_atlas_url("chr11", 5225725, "A", "T")
+    url = format_atlas_url("chr11", 5227050, "A", "T")
     assert "deepmind.google.com/science/alphagenome/atlas" in url
-    assert "chr11%3A5225725%3AA%3ET" in url
+    assert "chr11%3A5227050%3AA%3ET" in url
     assert "m=variant" in url
 
 
@@ -94,7 +94,7 @@ def test_alphagenome_engine_unconfigured():
     assert "not configured" in msg
 
     with pytest.raises(ValueError, match="Missing AlphaGenome API key"):
-        engine.score_genomic_interval("chr11", 5225720, 5225730)
+        engine.score_genomic_interval("chr11", 5227022, 5227036)
 
 
 def test_alphagenome_visualization_with_phred_data():
@@ -148,8 +148,8 @@ def test_alphagenome_live_grpc_integration():
 
     # Micro-interval: HBB promoter core (15 bp)
     chrom = "chr11"
-    start = 5225720
-    end = 5225734  # 15 bp
+    start = 5227022
+    end = 5227036  # 15 bp
     score_matrix, ref_seq, tidy_df, meta = engine.score_genomic_interval(
         chrom=chrom,
         start_1_based=start,

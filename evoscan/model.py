@@ -5,6 +5,8 @@ and zero-shot log-likelihood mutation scoring.
 
 from __future__ import annotations
 
+import contextlib
+import hashlib
 import logging
 import math
 from typing import Dict, List, Optional, Tuple, Any
@@ -71,6 +73,11 @@ class EvoScanEngine:
     def load_model(self) -> bool:
         """
         Loads the Hugging Face model and tokenizer.
+
+        Raises:
+            RuntimeError: If loading the Hugging Face model or tokenizer fails.
+                No silent fallback is performed; select `'simulation-biophysics-engine'`
+                explicitly for offline heuristic scoring.
         """
         if self._is_simulation:
             return True
@@ -98,12 +105,11 @@ class EvoScanEngine:
             self.model.eval()
             return True
         except Exception as e:
-            logger.warning(
-                f"Could not load online model {self.model_id}: {e}. "
-                f"Automatically activating offline heuristic biophysics engine."
-            )
-            self._is_simulation = True
-            return False
+            logger.error(f"Failed to load Hugging Face model '{self.model_id}': {e}")
+            raise RuntimeError(
+                f"Failed to load Hugging Face model '{self.model_id}': {e}. "
+                "Select 'simulation-biophysics-engine' explicitly for offline heuristic scoring."
+            ) from e
 
     def _split_into_kmers(self, sequence: str, k: int = 6) -> List[str]:
         """
@@ -131,12 +137,22 @@ class EvoScanEngine:
 
         Returns:
             Tuple of (score_matrix of shape (4, L), metadata_dict).
+
+        Raises:
+            RuntimeError: If called when ``not self._is_simulation`` and the
+                model or tokenizer is not loaded.
         """
         sequence = sequence.upper().strip()
         length = len(sequence)
         score_matrix = np.zeros((4, length), dtype=np.float32)
 
-        if self._is_simulation or self.model is None or self.tokenizer is None:
+        if not self._is_simulation and (self.model is None or self.tokenizer is None):
+            raise RuntimeError(
+                f"Model '{self.model_id}' is not loaded. Call load_model() before score_sequence(), "
+                "or select 'simulation-biophysics-engine' explicitly."
+            )
+
+        if self._is_simulation:
             if progress_callback:
                 progress_callback(0.5, "Computing biophysical scores...")
             matrix = self._simulate_scores(sequence)
@@ -196,7 +212,12 @@ class EvoScanEngine:
         if progress_callback:
             progress_callback(0.5, "Running genomic model inference...")
 
-        with torch.no_grad():
+        autocast_ctx = (
+            torch.amp.autocast("cuda", dtype=torch.float16)
+            if self.use_half_precision
+            else contextlib.nullcontext()
+        )
+        with torch.no_grad(), autocast_ctx:
             outputs = self.model(input_ids=input_ids, attention_mask=attention_mask)
             logits = outputs.logits  # Shape: (1, seq_tokens, vocab_size)
 
@@ -303,7 +324,12 @@ class EvoScanEngine:
             else:
                 mask_pos = mask_positions[0].item()
 
-            with torch.no_grad():
+            autocast_ctx = (
+                torch.amp.autocast("cuda", dtype=torch.float16)
+                if self.use_half_precision
+                else contextlib.nullcontext()
+            )
+            with torch.no_grad(), autocast_ctx:
                 outputs = self.model(input_ids=input_ids)
                 logits = outputs.logits[0, mask_pos]  # Shape: (vocab_size,)
 
@@ -396,8 +422,11 @@ class EvoScanEngine:
                 # Positional motif sensitivity multiplier
                 impact = base_score * motif_weights[i]
 
-                # Deterministic pseudo-random variation based on nucleotide hash
-                seed_val = (hash(f"{sequence[:10]}_{i}_{wt}_{mut}") % 1000) / 1000.0
+                # Deterministic pseudo-random variation across processes
+                digest = hashlib.blake2b(
+                    f"{sequence[:10]}_{i}_{wt}_{mut}".encode("utf-8"), digest_size=8
+                ).digest()
+                seed_val = (int.from_bytes(digest, "little") % 1000) / 1000.0
                 jitter = (seed_val - 0.5) * 0.45
 
                 matrix[b_idx, i] = round(impact + jitter, 4)

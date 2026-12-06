@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+title: "EvoScan: Dual-engine zero-shot in silico saturation mutagenesis studio and CLI"
+message: "If you use this software in your research, please cite it using the metadata from this file."
+type: software
+version: "1.3.0"
+date-released: "2026-12-05"
+license: MIT
+repository-code: "https://github.com/davide6600/EvoScan"
+url: "https://github.com/davide6600/EvoScan"
+authors:
+  - given-names: Davide
+    family-names: De Carlo
+    orcid: "https://orcid.org/0009-0000-9596-4889"
+    affiliation: "Independent Researcher"
+    email: "decarlodavider@gmail.com"
+keywords:
+  - in silico saturation mutagenesis
+  - deep mutational scanning
+  - variant effect prediction
+  - Nucleotide Transformer
+  - AlphaGenome Atlas
+  - GRCh38
+  - bioinformatics

@@ -1,6 +1,6 @@
 # 🔬 AlphaGenome Atlas Integration in EvoScan: Architectural Design, Feasibility, and Pros & Cons
 
-[![EvoScan](https://img.shields.io/badge/EvoScan-v1.2.0-blue?logo=dna&logoColor=white)](README.md)
+[![EvoScan](https://img.shields.io/badge/EvoScan-v1.3.0-blue?logo=dna&logoColor=white)](README.md)
 [![DeepMind AlphaGenome Atlas](https://img.shields.io/badge/Google%20DeepMind-AlphaGenome%20Atlas-4285F4?logo=google&logoColor=white)](https://deepmind.google.com/science/alphagenome/atlas)
 [![Status](https://img.shields.io/badge/Integration%20Design-Implemented-success)](#)
 
@@ -39,15 +39,15 @@ Integrating AlphaGenome Atlas into EvoScan establishes a **Dual-Engine Platform*
 
 ```mermaid
 flowchart TD
-    UI["EvoScan User (Streamlit Frontend)"] --> Choice{"Selected Input Type"}
+    UI["EvoScan User (Streamlit UI / CLI)"] --> Choice{"Selected Input Type"}
     
-    Choice -->|"Human Genomic Locus / Gene\n(e.g. chr11:5225720-5225780 or 'HBB')"| AtlasEngine["EvoScan AlphaGenome Atlas Engine"]
-    Choice -->|"De-Novo / Synthetic DNA Sequence\n(FASTA, Vector, Non-Human)"| LocalEngine["EvoScan Foundation Model Engine\n(Nucleotide Transformer 500M / Bio-Physics)"]
+    Choice -->|"Human Genomic Locus / Gene\n(e.g. chr11:5227022-5227208 or 'HBB')"| AtlasEngine["EvoScan AlphaGenome Atlas Engine"]
+    Choice -->|"De-Novo / Synthetic DNA Sequence\n(FASTA, Vector, Non-Human)"| LocalEngine["EvoScan Foundation Model Engine\n(Nucleotide Transformer / Explicit Bio-Physics)"]
     
     AtlasEngine -->|"Cloud gRPC Call\nclient.query_interval()"| AtlasService["Google DeepMind Atlas API\n(gdmscience.googleapis.com)"]
     AtlasService -->|"Precomputed Dense Matrix\n(< 2 seconds)"| AtlasData["Multi-Omic Dataset\n(AVI Phred + 18 SHAP Modalities)"]
     
-    LocalEngine -->|"In Silico MLM Forward Pass\n(PyTorch / Heuristic)"| LocalData["4 x L ΔLLR Matrix"]
+    LocalEngine -->|"In Silico MLM Forward Pass\n(PyTorch FP16/FP32 / Explicit Bio-Physics)"| LocalData["4 x L ΔLLR Matrix"]
     
     AtlasData --> Viz["Plotly Visualization Engine"]
     LocalData --> Viz
@@ -61,9 +61,9 @@ flowchart TD
 While the classic heatmap presents $\Delta\text{LLR}$, the AlphaGenome engine introduces layer switching:
 1. **Global Composite Layer:** `AVI Phred` score (calibrated molecular impact from 0 to 70).
 2. **Splicing Layer:** Splice donor/acceptor disruption and exon skipping (`MERGED_SPLICING`).
-3. **Transcriptional Layer:** Quantitative steady-state expression shifts (`RNA_SEQ`).
-4. **Chromatin Layer:** Loss or gain of open chromatin (`DNASE` / `ATAC`).
-5. **Regulatory Layer:** Transcription factor binding motif disruption (`CHIP_TF`).
+3. **Transcriptional Layer:** Quantitative steady-state expression shifts (`MAX_ABS_RNA_SEQ`).
+4. **Chromatin Layer:** Loss or gain of open chromatin (`MAX_ABS_DNASE` / `MAX_ABS_ATAC`).
+5. **Regulatory Layer:** Transcription factor binding motif disruption (`MAX_ABS_CHIP_TF`).
 
 ### 3.3. One-Click Deep-Linking to DeepMind Atlas
 Every row in EvoScan's interactive variant table includes a dynamic deep-link:
@@ -97,7 +97,7 @@ Every row in EvoScan's interactive variant table includes a dynamic deep-link:
    - *Mitigation:* The **Dual-Engine architecture** preserves the local Nucleotide Transformer engine for all non-GRCh38 workflows.
 2. **Network & External API Key Dependency:**
    - Querying the Atlas requires active internet connectivity and an `ALPHAGENOME_API_KEY`.
-   - *Mitigation:* Explicit, graceful UI warnings, personal API key inputs, and automatic fallback to local heuristic models.
+   - *Mitigation:* Explicit UI warnings and non-zero CLI errors (`ValueError` / `RuntimeError`) with **no silent fallback**; users can explicitly select the deterministic offline `simulation-biophysics-engine` (with `hashlib.blake2b` scoring) when offline or without local transformer weights.
 3. **Research Use Only (RUO) Licensing:**
    - AlphaGenome data is strictly designated for research use and must not be used as the sole basis for clinical diagnosis.
    - *Mitigation:* EvoScan displays prominent RUO disclaimers in accordance with Google DeepMind's terms of service.

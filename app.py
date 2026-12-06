@@ -260,7 +260,7 @@ def main():
             default_region = GENOMIC_PRESETS[selected_preset_name]["region"]
             preset_info = GENOMIC_PRESETS[selected_preset_name]
         else:
-            default_region = "chr11:5225720-5225780"
+            default_region = "chr11:5227022-5227208"
             preset_info = None
 
         st.sidebar.markdown("---")
@@ -282,7 +282,7 @@ def main():
         st.sidebar.markdown(
             """
             <div style='font-size:0.75rem; color:#64748B;'>
-                <b>EvoScan v1.2.0</b> • DeepMind AlphaGenome Atlas Engine<br>
+                <b>EvoScan v1.3.0</b> • DeepMind AlphaGenome Atlas Engine<br>
                 <a href='https://deepmind.google.com/science/alphagenome/atlas' target='_blank' style='color:#38BDF8;'>Atlas Web Portal</a> • 
                 <a href='https://deepmind.google.com/science/alphagenome/api' target='_blank' style='color:#C084FC;'>API Registration</a>
             </div>
@@ -321,7 +321,7 @@ def main():
             region_str = st.text_input(
                 "Genomic Coordinates (format chr:start-end):",
                 value=default_region,
-                placeholder="e.g. chr11:5225720-5225780 or chr17:7676080-7676150",
+                placeholder="e.g. chr11:5227022-5227208 or chr17:7676080-7676150",
                 help="Enter 1-based coordinates on the GRCh38 reference genome (recommended max window: 1,000 bp).",
             )
             if preset_info:
@@ -589,7 +589,7 @@ def main():
                         )
                     with col_f2:
                         search_var = st.text_input(
-                            "Search variant or position (e.g. 'T>A' or '5225730'):",
+                            "Search variant or position (e.g. 'T>A' or '5227050'):",
                             placeholder="Search...",
                         )
 
@@ -868,9 +868,9 @@ def main():
                     status_text.markdown(f"*{msg}*")
 
                 t0 = time.time()
-                engine = get_inference_engine(selected_model_id)
 
                 try:
+                    engine = get_inference_engine(selected_model_id)
                     score_matrix, meta = engine.score_sequence(
                         sequence=cleaned_seq,
                         mode=scoring_mode,
